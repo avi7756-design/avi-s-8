@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<!-- saved from url=(0057)file:///C:/Users/Avi/Downloads/VVIX_LIVE_avi-p1_v8.0.html -->
+<html lang="he" dir="rtl"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<!-- BUILD: 2026-03-27 | avi-p1 v8.0 ENHANCED | VVIX Swing Sniper | Project_Zero -->
+<!-- MERGED: v7.0 base (Gauge SVG, Toast, SPY, Worker) + v6.2 REAL logic (MA-50, RS vs SPY, Volume, Z-Score, Dynamic Watchlist, Dynamic Portfolio Mix) -->
+<!-- SCORING: MA-50 35% | RS vs SPY 30% | Volume Analysis 20% | Z-Score 15% = 0-100 -->
+<!-- DATA: range=3mo for 60+ daily closes - real calculations, no proxies -->
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>avi-p1 | VVIX Swing Sniper v8.0</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg0: #060b12;
+    --bg1: #0d1117;
+    --bg2: #161b22;
+    --bg3: #1f2937;
+    --border: #21262d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --cyan: #58a6ff;
+    --green: #3fb950;
+    --yellow: #d29922;
+    --orange: #f0883e;
+    --red: #f85149;
+    --purple: #a371f7;
+    --font: 'Inter', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg0); color:var(--text); font-family:var(--font); min-height:100vh; overflow-x:hidden; }
+
+  /* TOPBAR */
+  .topbar { background:var(--bg1); border-bottom:1px solid var(--border); padding:10px 24px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:100; }
+  .topbar-left { display:flex; align-items:center; gap:12px; }
+  .logo { width:32px; height:32px; background:linear-gradient(135deg,var(--cyan),var(--purple)); border-radius:8px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; color:white; }
+  .brand { font-weight:700; font-size:15px; letter-spacing:-0.3px; }
+  .brand span { color:var(--cyan); }
+  .version-tag { background:var(--bg2); border:1px solid var(--border); border-radius:4px; padding:2px 8px; font-family:var(--mono); font-size:11px; color:var(--muted); }
+  .topbar-right { display:flex; align-items:center; gap:12px; }
+  .live-dot { width:8px; height:8px; background:var(--green); border-radius:50%; animation:pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(63,185,80,0.4);}50%{opacity:0.7;box-shadow:0 0 0 6px rgba(63,185,80,0);} }
+  .live-label { font-family:var(--mono); font-size:11px; color:var(--green); }
+  .ts { font-family:var(--mono); font-size:11px; color:var(--muted); }
+
+  /* VERDICT BANNER */
+  .verdict-banner { padding:14px 24px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); transition:all 0.4s ease; }
+  .verdict-banner.stress { background:linear-gradient(90deg,rgba(248,81,73,0.15),transparent); border-left:4px solid var(--red); }
+  .verdict-banner.caution { background:linear-gradient(90deg,rgba(210,153,34,0.15),transparent); border-left:4px solid var(--yellow); }
+  .verdict-banner.normal { background:linear-gradient(90deg,rgba(63,185,80,0.15),transparent); border-left:4px solid var(--green); }
+  .verdict-text { font-size:22px; font-weight:700; letter-spacing:-0.5px; }
+  .verdict-sub { font-size:13px; color:var(--muted); margin-top:2px; }
+  .verdict-badge { padding:8px 20px; border-radius:8px; font-weight:700; font-size:13px; letter-spacing:0.5px; }
+
+  /* MAIN GRID */
+  .main-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; padding:20px 24px; }
+  .card { background:var(--bg1); border:1px solid var(--border); border-radius:12px; padding:20px; position:relative; overflow:hidden; }
+  .card::before { content:''; position:absolute; inset:0; background:linear-gradient(135deg,rgba(88,166,255,0.03),transparent); pointer-events:none; }
+  .card-title { font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); margin-bottom:12px; display:flex; align-items:center; gap:6px; }
+  .card-title .dot { width:6px; height:6px; border-radius:50%; background:var(--cyan); }
+
+  /* GAUGE */
+  .gauge-wrap { display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .gauge-svg { width:200px; height:120px; overflow:visible; }
+  .gauge-value { font-family:var(--mono); font-size:32px; font-weight:700; text-align:center; letter-spacing:-1px; }
+  .gauge-label { font-size:12px; color:var(--muted); text-align:center; }
+  .gauge-regime { font-size:12px; font-weight:600; text-align:center; padding:3px 10px; border-radius:20px; margin-top:4px; }
+
+  /* TERM STRUCTURE */
+  .term-visual { display:flex; flex-direction:column; gap:16px; padding-top:8px; }
+  .term-row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .term-label { font-size:12px; color:var(--muted); }
+  .term-val { font-family:var(--mono); font-size:20px; font-weight:700; }
+  .term-bar-wrap { flex:1; height:6px; background:var(--bg3); border-radius:3px; overflow:hidden; }
+  .term-bar { height:100%; border-radius:3px; transition:width 0.6s ease; }
+  .term-status { margin-top:8px; padding:10px 14px; border-radius:8px; font-size:13px; font-weight:600; text-align:center; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .term-status.back { background:rgba(248,81,73,0.15); color:var(--red); border:1px solid rgba(248,81,73,0.3); }
+  .term-status.cont { background:rgba(63,185,80,0.1); color:var(--green); border:1px solid rgba(63,185,80,0.2); }
+
+  /* ETF SECTION - v8.0 Enhanced */
+  .etf-section { padding:0 24px 20px; }
+  .section-hdr { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .section-title { font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); display:flex; align-items:center; gap:8px; }
+  .section-title::after { content:''; flex:1; height:1px; background:var(--border); }
+  .etf-grid { display:grid; grid-template-columns:repeat(9,1fr); gap:8px; margin-bottom:8px; }
+  .etf-cell { background:var(--bg2); border:1px solid var(--border); border-radius:8px; padding:10px 6px; text-align:center; transition:all 0.3s ease; cursor:default; }
+  .etf-cell.pass { border-color:rgba(63,185,80,0.4); background:rgba(63,185,80,0.07); }
+  .etf-cell.fail { border-color:rgba(248,81,73,0.3); background:rgba(248,81,73,0.05); }
+  .etf-cell.watch { border-color:rgba(163,113,247,0.4); background:rgba(163,113,247,0.07); }
+  .etf-cell:hover { transform:translateY(-2px); box-shadow:0 4px 12px rgba(0,0,0,0.3); }
+  .etf-sym { font-family:var(--mono); font-size:12px; font-weight:700; margin-bottom:4px; }
+  .etf-price { font-family:var(--mono); font-size:13px; font-weight:700; margin-bottom:2px; }
+  .etf-score { font-size:11px; font-weight:700; font-family:var(--mono); }
+  .etf-chg { font-size:10px; }
+  .etf-icon { font-size:14px; margin-top:4px; }
+
+  /* ETF DETAIL TABLE */
+  .etf-detail { width:100%; border-collapse:collapse; margin-bottom:16px; font-size:12px; border-radius:8px; overflow:hidden; border:1px solid var(--border); }
+  .etf-detail th { background:var(--bg2); padding:8px 12px; text-align:right; font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); border-bottom:1px solid var(--border); }
+  .etf-detail td { padding:9px 12px; border-bottom:1px solid var(--bg2); vertical-align:middle; font-family:var(--mono); }
+  .etf-detail tr:last-child td { border-bottom:none; }
+  .etf-detail tr:hover td { background:var(--bg2); }
+  .score-bar-wrap { width:60px; height:5px; background:var(--bg3); border-radius:3px; overflow:hidden; display:inline-block; vertical-align:middle; margin-right:6px; }
+  .score-bar-fill { height:100%; border-radius:3px; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:20px; font-size:10px; font-weight:700; border:1px solid; font-family:var(--font); }
+  .pill-pass { background:rgba(63,185,80,0.1); color:var(--green); border-color:rgba(63,185,80,0.3); }
+  .pill-fail { background:rgba(248,81,73,0.1); color:var(--red); border-color:rgba(248,81,73,0.3); }
+  .pill-watch { background:rgba(163,113,247,0.1); color:var(--purple); border-color:rgba(163,113,247,0.3); }
+
+  /* WATCHLIST */
+  .watchlist-section { padding:0 24px 20px; }
+  .watchlist-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+  .watch-card { background:var(--bg1); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  .watch-head { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:var(--bg2); border-bottom:1px solid var(--border); }
+  .watch-ticker { font-family:var(--mono); font-size:18px; font-weight:700; color:var(--cyan); }
+  .watch-name { font-size:11px; color:var(--muted); margin-top:2px; }
+  .watch-badge { font-size:10px; font-weight:700; padding:3px 10px; border-radius:20px; background:rgba(163,113,247,0.12); color:var(--purple); border:1px solid rgba(163,113,247,0.3); }
+  .watch-score-row { display:flex; align-items:center; gap:10px; padding:10px 16px; border-bottom:1px solid var(--border); }
+  .watch-score-num { font-family:var(--mono); font-size:22px; font-weight:700; color:var(--yellow); }
+  .watch-score-bar-wrap { flex:1; height:5px; background:var(--bg3); border-radius:3px; overflow:hidden; }
+  .watch-score-bar { height:100%; border-radius:3px; background:linear-gradient(90deg,var(--yellow),#e8a43a); }
+  .watch-bullets { padding:12px 16px; display:flex; flex-direction:column; gap:10px; }
+  .watch-bullet { display:flex; gap:8px; font-size:12px; line-height:1.5; }
+  .bullet-icon { width:18px; height:18px; border-radius:4px; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; flex-shrink:0; margin-top:1px; }
+  .bi-inactive { background:rgba(248,81,73,0.12); color:var(--red); }
+  .bi-activate { background:rgba(63,185,80,0.12); color:var(--green); }
+  .bi-cancel { background:rgba(210,153,34,0.12); color:var(--yellow); }
+  .bullet-content strong { display:block; font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:1px; }
+  .bullet-content span { color:var(--text); font-size:12px; }
+
+  /* PORTFOLIO MIX */
+  .portfolio-section { padding:0 24px 20px; }
+  .mix-card { background:var(--bg1); border:1px solid var(--border); border-radius:10px; padding:18px 20px; }
+  .mix-bars { display:flex; height:36px; border-radius:8px; overflow:hidden; margin:14px 0; }
+  .mix-bar { display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:rgba(0,0,0,0.7); transition:.2s; }
+  .mix-legend { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:8px; margin-top:12px; }
+  .mix-legend-item { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); }
+  .mix-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+  .mix-note { margin-top:12px; padding:10px 14px; background:rgba(210,153,34,0.1); border:1px solid rgba(210,153,34,0.3); border-radius:8px; font-size:12px; color:var(--muted); line-height:1.6; }
+  .mix-note strong { color:var(--yellow); }
+
+  /* COMMAND BAR */
+  .cmd-bar { padding:16px 24px; background:var(--bg1); border-top:1px solid var(--border); display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end; }
+  .cmd-label { font-size:11px; color:var(--muted); margin-left:auto; }
+  .cmd-btn { display:flex; align-items:center; gap:6px; padding:8px 16px; border-radius:8px; border:1px solid; background:transparent; cursor:pointer; font-family:var(--mono); font-size:12px; font-weight:700; transition:all 0.2s; color:var(--text); letter-spacing:0.5px; }
+  .cmd-btn:hover { transform:translateY(-1px); filter:brightness(1.2); }
+  .cmd-btn.r1 { border-color:var(--cyan); color:var(--cyan); }
+  .cmd-btn.r1:hover { background:rgba(88,166,255,0.1); }
+  .cmd-btn.r2 { border-color:var(--purple); color:var(--purple); }
+  .cmd-btn.r2:hover { background:rgba(163,113,247,0.1); }
+  .cmd-btn.r3 { border-color:var(--yellow); color:var(--yellow); }
+  .cmd-btn.r3:hover { background:rgba(210,153,34,0.1); }
+  .cmd-btn.r4 { border-color:var(--green); color:var(--green); }
+  .cmd-btn.r4:hover { background:rgba(63,185,80,0.1); }
+  .cmd-btn.r5 { border-color:#e31937; color:#e31937; }
+  .cmd-btn.r5:hover { background:rgba(227,25,55,0.1); }
+  .cmd-btn.rf { border-color:var(--muted); color:var(--muted); }
+  .cmd-btn.rf:hover { background:rgba(139,148,158,0.1); }
+  .kbd { background:var(--bg3); border-radius:3px; padding:1px 5px; font-size:10px; }
+
+  /* TOAST */
+  #toast { position:fixed; bottom:80px; right:24px; z-index:9999; background:var(--bg1); border:1px solid var(--cyan); border-radius:12px; padding:14px 18px; max-width:380px; font-family:var(--mono); font-size:12px; color:var(--text); white-space:pre-wrap; direction:rtl; line-height:1.7; box-shadow:0 8px 32px rgba(0,0,0,0.6); display:none; animation:slideIn 0.2s ease; }
+  @keyframes slideIn { from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);} }
+  .toast-header { font-weight:700; margin-bottom:8px; font-size:13px; display:flex; align-items:center; justify-content:space-between; }
+  .toast-close { cursor:pointer; color:var(--muted); font-size:16px; line-height:1; background:none; border:none; color:var(--muted); }
+
+  /* LOADING */
+  #loading { position:fixed; inset:0; background:var(--bg0); display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:9999; gap:16px; }
+  .spinner { width:40px; height:40px; border:3px solid var(--bg3); border-top-color:var(--cyan); border-radius:50%; animation:spin 0.8s linear infinite; }
+  @keyframes spin { to{transform:rotate(360deg);} }
+  .loading-text { font-family:var(--mono); font-size:13px; color:var(--muted); }
+
+  /* FOOTER */
+  .footer { padding:12px 24px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; font-size:11px; color:var(--muted); font-family:var(--mono); }
+
+  /* DIVIDER */
+  .sec-divider { margin:0 24px 0; border:none; border-top:1px solid var(--border); }
+
+  /* SCORE COLORS */
+  .score-85 { color:var(--green); }
+  .score-70 { color:var(--yellow); }
+  .score-50 { color:var(--orange); }
+  .score-low { color:var(--red); }
+
+  /* IBKR PORTFOLIO PANEL */
+  .ibkr-section { padding:0 24px 20px; }
+  .ibkr-card { background:var(--bg1); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  .ibkr-header { display:flex; align-items:center; justify-content:space-between; padding:14px 18px; background:var(--bg2); border-bottom:1px solid var(--border); }
+  .ibkr-logo { display:flex; align-items:center; gap:10px; }
+  .ibkr-logo-icon { width:28px; height:28px; background:linear-gradient(135deg,#e31937,#c41230); border-radius:6px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:11px; color:white; font-family:var(--mono); }
+  .ibkr-status { display:flex; align-items:center; gap:6px; font-size:11px; font-family:var(--mono); }
+  .ibkr-status-dot { width:8px; height:8px; border-radius:50%; }
+  .ibkr-offline { padding:24px; text-align:center; }
+  .ibkr-offline-msg { color:var(--muted); font-size:13px; margin-bottom:12px; line-height:1.6; }
+  .ibkr-offline-steps { text-align:right; padding:12px 16px; background:var(--bg2); border-radius:8px; font-size:12px; color:var(--muted); line-height:2; }
+  .ibkr-offline-steps strong { color:var(--cyan); }
+  .ibkr-summary { display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--border); }
+  .ibkr-stat { background:var(--bg1); padding:14px 16px; text-align:center; }
+  .ibkr-stat-label { font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-bottom:4px; }
+  .ibkr-stat-val { font-family:var(--mono); font-size:18px; font-weight:700; }
+  .ibkr-positions { padding:0; }
+  .ibkr-pos-table { width:100%; border-collapse:collapse; font-size:12px; }
+  .ibkr-pos-table th { padding:8px 14px; text-align:right; font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); background:var(--bg2); border-bottom:1px solid var(--border); }
+  .ibkr-pos-table td { padding:9px 14px; border-bottom:1px solid var(--bg2); font-family:var(--mono); }
+  .ibkr-pos-table tr:hover td { background:var(--bg2); }
+  .ibkr-connect-btn { display:inline-flex; align-items:center; gap:6px; padding:8px 18px; border-radius:8px; border:1px solid var(--cyan); background:rgba(88,166,255,0.08); color:var(--cyan); font-family:var(--mono); font-size:12px; font-weight:700; cursor:pointer; transition:all 0.2s; margin-top:10px; }
+  .ibkr-connect-btn:hover { background:rgba(88,166,255,0.15); transform:translateY(-1px); }
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div id="loading" style="display: none;">
+  <div style="font-family:var(--mono);font-size:16px;color:var(--cyan);font-weight:700">avi-p1 v8.0</div>
+  <div class="spinner"></div>
+  <div class="loading-text">טוען נתונים חיים - Project_Zero...</div>
+</div>
+
+<!-- Toast -->
+<div id="toast" style="border-color: var(--green); display: none;">
+  <div class="toast-header">
+    <span id="toast-title" style="color: var(--green);">[R] avi-p1 v8.0</span>
+    <button class="toast-close" onclick="hideToast()">x</button>
+  </div>
+  <div id="toast-body">✅ רענון מלא הושלם</div>
+</div>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="topbar-left">
+    <div class="logo">P1</div>
+    <div>
+      <div class="brand">VVIX Swing <span>Sniper</span></div>
+    </div>
+    <div class="version-tag">avi-p1 v8.0 - עודכן 27.03.2026</div>
+  </div>
+  <div class="topbar-right">
+    <div class="live-dot" id="live-dot"></div>
+    <div class="live-label">LIVE</div>
+    <div class="ts" id="ts-display">27.3.2026, 18:03:55</div>
+  </div>
+</header>
+
+<!-- VERDICT BANNER -->
+<div class="verdict-banner stress" id="verdict-banner">
+  <div>
+    <div class="verdict-text" id="verdict-text">⛔ NO TRADE - VIX מעל 25</div>
+    <div class="verdict-sub" id="verdict-sub">VIX 29.69 מעל 25 - ממתין לאישור Backwardation</div>
+  </div>
+  <div class="verdict-badge" id="verdict-badge" style="background: rgba(248, 81, 73, 0.133); color: rgb(248, 81, 73); border: 1px solid rgba(248, 81, 73, 0.333);">STRESS MODE</div>
+</div>
+
+<!-- MAIN GAUGES GRID -->
+<div class="main-grid">
+
+  <!-- VIX GAUGE -->
+  <div class="card">
+    <div class="card-title"><div class="dot" style="background:var(--red)"></div>VIX Spot - פחד שוק</div>
+    <div class="gauge-wrap">
+      <svg class="gauge-svg" viewBox="0 0 220 130">
+        <path d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="#1a2633" stroke-width="18" stroke-linecap="round"></path>
+        <path d="M 20 110 A 90 90 0 0 1 69.3 27.6" fill="none" stroke="#3fb950" stroke-width="18" stroke-linecap="round" opacity="0.35"></path>
+        <path d="M 69.3 27.6 A 90 90 0 0 1 110 20" fill="none" stroke="#d29922" stroke-width="18" stroke-linecap="round" opacity="0.35"></path>
+        <path d="M 110 20 A 90 90 0 0 1 164.5 37" fill="none" stroke="#f85149" stroke-width="18" stroke-linecap="round" opacity="0.35"></path>
+        <path d="M 164.5 37 A 90 90 0 0 1 200 110" fill="none" stroke="#8b0000" stroke-width="18" stroke-linecap="round" opacity="0.35"></path>
+        <path id="vix-arc" d="M 20.00 110.00 A 90 90 0 0 1 136.14 23.88" fill="none" stroke="#f85149" stroke-width="18" stroke-linecap="round" opacity="0.9"></path>
+        <line id="vix-needle" x1="110" y1="110" x2="132.65" y2="35.36" stroke="white" stroke-width="2.5" stroke-linecap="round" opacity="0.9"></line>
+        <circle cx="110" cy="110" r="5" fill="white" opacity="0.9"></circle>
+        <text x="16" y="125" fill="#3fb950" font-size="9" font-family="monospace" opacity="0.7">0</text>
+        <text x="60" y="22" fill="#d29922" font-size="9" font-family="monospace" opacity="0.7">20</text>
+        <text x="103" y="14" fill="#f85149" font-size="9" font-family="monospace" opacity="0.7">25</text>
+        <text x="158" y="30" fill="#8b1c1c" font-size="9" font-family="monospace" opacity="0.7">35</text>
+        <text x="196" y="125" fill="#8b1c1c" font-size="9" font-family="monospace" opacity="0.7">50</text>
+      </svg>
+      <div class="gauge-value" id="vix-val" style="color: rgb(248, 81, 73);">29.69</div>
+      <div class="gauge-label">VIX Spot Index</div>
+      <div class="gauge-regime" id="vix-regime" style="background: rgba(248, 81, 73, 0.133); color: rgb(248, 81, 73);">Stress</div>
+    </div>
+  </div>
+
+  <!-- VVIX GAUGE -->
+  <div class="card">
+    <div class="card-title"><div class="dot" style="background:var(--purple)"></div>VVIX - פחד מהפחד</div>
+    <div class="gauge-wrap">
+      <svg class="gauge-svg" viewBox="0 0 220 130">
+        <path d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="#1a2633" stroke-width="18" stroke-linecap="round"></path>
+        <path d="M 20 110 A 90 90 0 0 1 69.3 27.6" fill="none" stroke="#3fb950" stroke-width="18" stroke-linecap="round" opacity="0.35"></path>
+        <path d="M 69.3 27.6 A 90 90 0 0 1 110 20" fill="none" stroke="#d29922" stroke-width="18" stroke-linecap="round" opacity="0.35"></path>
+        <path d="M 110 20 A 90 90 0 0 1 164.5 37" fill="none" stroke="#f85149" stroke-width="18" stroke-linecap="round" opacity="0.35"></path>
+        <path d="M 164.5 37 A 90 90 0 0 1 200 110" fill="none" stroke="#a371f7" stroke-width="18" stroke-linecap="round" opacity="0.35"></path>
+        <path id="vvix-arc" d="M 20.00 110.00 A 90 90 0 0 1 161.73 36.35" fill="none" stroke="#f85149" stroke-width="18" stroke-linecap="round" opacity="0.9"></path>
+        <line id="vvix-needle" x1="110" y1="110" x2="154.83" y2="46.17" stroke="white" stroke-width="2.5" stroke-linecap="round" opacity="0.9"></line>
+        <circle cx="110" cy="110" r="5" fill="white" opacity="0.9"></circle>
+        <text x="16" y="125" fill="#3fb950" font-size="9" font-family="monospace" opacity="0.7">60</text>
+        <text x="58" y="22" fill="#d29922" font-size="9" font-family="monospace" opacity="0.7">90</text>
+        <text x="100" y="14" fill="#f85149" font-size="9" font-family="monospace" opacity="0.7">110</text>
+        <text x="153" y="30" fill="#a371f7" font-size="9" font-family="monospace" opacity="0.7">130</text>
+        <text x="194" y="125" fill="#a371f7" font-size="9" font-family="monospace" opacity="0.7">160</text>
+      </svg>
+      <div class="gauge-value" id="vvix-val" style="color: rgb(248, 81, 73);">129.49</div>
+      <div class="gauge-label">VVIX Index</div>
+      <div class="gauge-regime" id="vvix-regime" style="background: rgba(248, 81, 73, 0.133); color: rgb(248, 81, 73);">קיצוני</div>
+    </div>
+  </div>
+
+  <!-- TERM STRUCTURE -->
+  <div class="card">
+    <div class="card-title"><div class="dot" style="background:var(--yellow)"></div>Term Structure - מבנה עקומה</div>
+    <div class="term-visual">
+      <div class="term-row">
+        <div>
+          <div class="term-label">VIX Spot</div>
+          <div class="term-val" id="term-spot" style="color:var(--red)">29.69</div>
+        </div>
+        <div class="term-bar-wrap">
+          <div class="term-bar" id="spot-bar" style="width: 59.38%; background: var(--red);"></div>
+        </div>
+      </div>
+      <div class="term-row">
+        <div>
+          <div class="term-label" id="vix3m-label">VIX 3M</div>
+          <div class="term-val" id="term-3m" style="color:var(--yellow)">--.--</div>
+        </div>
+        <div class="term-bar-wrap">
+          <div class="term-bar" id="m3-bar" style="width:55%;background:var(--yellow)"></div>
+        </div>
+      </div>
+      <div class="term-status back" id="term-status">
+        <span id="term-icon">⚠️</span>
+        <span id="term-label-text">Backwardation - Stress מאושר</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px">
+        <div style="background:var(--bg2);border-radius:8px;padding:10px;text-align:center">
+          <div style="font-size:10px;color:var(--muted);margin-bottom:4px">SPY</div>
+          <div class="term-val" id="spy-val" style="font-size:16px;color:var(--text)">$642.06</div>
+          <div id="spy-chg" style="font-size: 11px; color: rgb(248, 81, 73);">-1%</div>
+        </div>
+        <div style="background:var(--bg2);border-radius:8px;padding:10px;text-align:center">
+          <div style="font-size:10px;color:var(--muted);margin-bottom:4px">SPREAD</div>
+          <div class="term-val" id="spread-val" style="font-size:16px;color:var(--yellow)">+-.--</div>
+          <div style="font-size:11px;color:var(--muted)">Spot - 3M</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ETF SECTION - v8.0 with full 0-100 scoring -->
+<div class="etf-section">
+  <div class="section-hdr">
+    <div class="section-title" style="flex:1;">ETF Scan - סריקת 9 ETFs הגנתיים (ניקוד 0-100)</div>
+    <span id="etf-summary" style="font-size:11px;font-family:var(--mono);color:var(--muted);margin-right:16px;">0/9 עברו 85+</span>
+  </div>
+  <!-- Mini grid -->
+  <div class="etf-grid" id="etf-grid"><div class="etf-cell "><div class="etf-sym">XLP</div><div style="font-size:10px;color:var(--muted);margin-top:8px">N/A</div></div><div class="etf-cell "><div class="etf-sym">XLU</div><div style="font-size:10px;color:var(--muted);margin-top:8px">N/A</div></div><div class="etf-cell "><div class="etf-sym">XLV</div><div style="font-size:10px;color:var(--muted);margin-top:8px">N/A</div></div><div class="etf-cell "><div class="etf-sym">GLD</div><div style="font-size:10px;color:var(--muted);margin-top:8px">N/A</div></div><div class="etf-cell "><div class="etf-sym">SCHD</div><div style="font-size:10px;color:var(--muted);margin-top:8px">N/A</div></div><div class="etf-cell "><div class="etf-sym">VYM</div><div style="font-size:10px;color:var(--muted);margin-top:8px">N/A</div></div><div class="etf-cell "><div class="etf-sym">USMV</div><div style="font-size:10px;color:var(--muted);margin-top:8px">N/A</div></div><div class="etf-cell "><div class="etf-sym">SPLV</div><div style="font-size:10px;color:var(--muted);margin-top:8px">N/A</div></div><div class="etf-cell "><div class="etf-sym">XLE</div><div style="font-size:10px;color:var(--muted);margin-top:8px">N/A</div></div></div>
+  <!-- Detail table -->
+  <table class="etf-detail" id="etf-table">
+    <thead>
+      <tr>
+        <th>ETF</th>
+        <th>מחיר</th>
+        <th>שינוי יומי</th>
+        <th>MA Position</th>
+        <th>RS Score</th>
+        <th>ציון כולל</th>
+        <th>תוצאה</th>
+      </tr>
+    </thead>
+    <tbody id="etf-tbody"><tr><td colspan="7" style="color:var(--muted);">N/A - XLP</td></tr><tr><td colspan="7" style="color:var(--muted);">N/A - XLU</td></tr><tr><td colspan="7" style="color:var(--muted);">N/A - XLV</td></tr><tr><td colspan="7" style="color:var(--muted);">N/A - GLD</td></tr><tr><td colspan="7" style="color:var(--muted);">N/A - SCHD</td></tr><tr><td colspan="7" style="color:var(--muted);">N/A - VYM</td></tr><tr><td colspan="7" style="color:var(--muted);">N/A - USMV</td></tr><tr><td colspan="7" style="color:var(--muted);">N/A - SPLV</td></tr><tr><td colspan="7" style="color:var(--muted);">N/A - XLE</td></tr></tbody>
+  </table>
+</div>
+
+<hr class="sec-divider">
+
+<!-- WATCHLIST SECTION -->
+<div class="watchlist-section" style="padding-top:16px;">
+  <div class="section-title" style="margin-bottom:4px;">
+    <span style="color:var(--purple);">WATCHLIST MODE - מעקב בלבד - לא לקנייה</span>
+  </div>
+  <div class="watchlist-grid">
+
+    <!-- XLU -->
+    <div class="watch-card">
+      <div class="watch-head">
+        <div>
+          <div class="watch-ticker">XLU</div>
+          <div class="watch-name">S&amp;P Utilities Sector SPDR ETF</div>
+        </div>
+        <span class="watch-badge">WATCH ONLY</span>
+      </div>
+      <div class="watch-score-row">
+        <div class="watch-score-num" id="xlu-score">65<span style="font-size:14px;color:var(--muted);">/100</span></div>
+        <div class="watch-score-bar-wrap">
+          <div class="watch-score-bar" id="xlu-bar" style="width:65%;"></div>
+        </div>
+        <span style="font-size:11px;color:var(--muted);font-family:var(--mono);">סף: 80</span>
+      </div>
+      <div class="watch-bullets">
+        <div class="watch-bullet">
+          <div class="bullet-icon bi-inactive">x</div>
+          <div class="bullet-content">
+            <strong>למה לא פעיל</strong>
+            <span>ירידה -5.25% ב-5 ימים ללא בסיס. אין trigger מאושר. נסחרת קרוב מ-MA-50 - לא מספיק.</span>
+          </div>
+        </div>
+        <div class="watch-bullet">
+          <div class="bullet-icon bi-activate">V</div>
+          <div class="bullet-content">
+            <strong>מה יפעיל</strong>
+            <span>סגירה מעל $45.10 (מעל MA-50 בבירור) למשך 2-3 ימים רצופים + ייבוש נפח + RS עולה מעל 42.</span>
+          </div>
+        </div>
+        <div class="watch-bullet">
+          <div class="bullet-icon bi-cancel">!</div>
+          <div class="bullet-content">
+            <strong>מה יבטל</strong>
+            <span>ירידה מתחת $44.43 (תחתית 5 ימים). ex-dividend היה 23/3 - אין להיכנס עד לאחר ייצוב.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCHD -->
+    <div class="watch-card">
+      <div class="watch-head">
+        <div>
+          <div class="watch-ticker">SCHD</div>
+          <div class="watch-name">Schwab US Dividend Equity ETF</div>
+        </div>
+        <span class="watch-badge">WATCH ONLY</span>
+      </div>
+      <div class="watch-score-row">
+        <div class="watch-score-num" id="schd-score">53<span style="font-size:14px;color:var(--muted);">/100</span></div>
+        <div class="watch-score-bar-wrap">
+          <div class="watch-score-bar" id="schd-bar" style="width:53%;background:linear-gradient(90deg,var(--red),#f87c78);"></div>
+        </div>
+        <span style="font-size:11px;color:var(--muted);font-family:var(--mono);">סף: 80</span>
+      </div>
+      <div class="watch-bullets">
+        <div class="watch-bullet">
+          <div class="bullet-icon bi-inactive">x</div>
+          <div class="bullet-content">
+            <strong>למה לא פעיל</strong>
+            <span>ex-dividend 26/3. ווליום גבוה בגלל Index Reconstitution - לא אינדיקטור טכני אמין. AT MA-50 אחרי ירידה.</span>
+          </div>
+        </div>
+        <div class="watch-bullet">
+          <div class="bullet-icon bi-activate">V</div>
+          <div class="bullet-content">
+            <strong>מה יפעיל</strong>
+            <span>לאחר ex-dividend: חזרה מעל $30.70 עם ייבוש נפח ב-3-4 ימים + RS עולה מעל 50. ציון צפוי 72-76.</span>
+          </div>
+        </div>
+        <div class="watch-bullet">
+          <div class="bullet-icon bi-cancel">!</div>
+          <div class="bullet-content">
+            <strong>מה יבטל</strong>
+            <span>ירידה מתחת $29.80 (5% מ-MA-50). נפח מכירה מתמשך לאחר ex-dividend.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<hr class="sec-divider" style="margin-top:16px;">
+
+<!-- PORTFOLIO MIX -->
+<div class="portfolio-section" style="padding-top:16px;">
+  <div class="section-title" style="margin-bottom:8px;">
+    Portfolio Mix - הקצאה מותאמת Stress Mode
+  </div>
+  <div class="mix-card">
+    <div style="font-size:11px;color:var(--muted);">מבוסס מחקר: Novy-Marx (2013), Azevedo et al. (2023), Vollering (2016)</div>
+    <div class="mix-bars">
+      <div class="mix-bar" style="width:35%;background:#3fb950;">Quality 35%</div>
+      <div class="mix-bar" style="width:25%;background:#a371f7;">Reversal 25%</div>
+      <div class="mix-bar" style="width:20%;background:#d29922;">Value 20%</div>
+      <div class="mix-bar" style="width:10%;background:#8b949e;">Cash 10%</div>
+      <div class="mix-bar" style="width:10%;background:#f85149;">Hedge 10%</div>
+    </div>
+    <div class="mix-legend">
+      <div class="mix-legend-item"><div class="mix-dot" style="background:#3fb950;"></div>Quality (GP/A) - Safe Haven ב-Stress</div>
+      <div class="mix-legend-item"><div class="mix-dot" style="background:#a371f7;"></div>Reversal - Fire Sale, Sharpe 0.9</div>
+      <div class="mix-legend-item"><div class="mix-dot" style="background:#d29922;"></div>Value (B/M) - Multiple Contraction</div>
+      <div class="mix-legend-item"><div class="mix-dot" style="background:#8b949e;"></div>Cash - כרית ביטחון</div>
+      <div class="mix-legend-item"><div class="mix-dot" style="background:#f85149;"></div>Hedge (GLD/TLT/SH) - הגנת זנב</div>
+    </div>
+    <div class="mix-note">
+      <strong>מצב נוכחי - Capital Preservation:</strong> אף ETF לא עבר סף 85+. ה-Mix מוצג כהמלצה עתידית. המתן ל-VIX מתחת 25 יציב ל-3 ימים.
+    </div>
+  </div>
+</div>
+
+<hr class="sec-divider" style="margin-top:16px;">
+
+<!-- IBKR PORTFOLIO PANEL -->
+<div class="ibkr-section" style="padding-top:16px;">
+  <div class="section-title" style="margin-bottom:8px;">
+    <span style="color:var(--red);">IBKR</span> - תיק השקעות חי | U24234851
+  </div>
+  <div class="ibkr-card">
+    <div class="ibkr-header">
+      <div class="ibkr-logo">
+        <div class="ibkr-logo-icon">IB</div>
+        <div>
+          <div style="font-weight:700;font-size:13px;">Interactive Brokers</div>
+          <div style="font-size:10px;color:var(--muted);">U24234851</div>
+        </div>
+      </div>
+      <div class="ibkr-status">
+        <div class="ibkr-status-dot" id="ibkr-dot" style="background:var(--red);"></div>
+        <span id="ibkr-status-text" style="color:var(--red);">OFFLINE</span>
+      </div>
+    </div>
+
+    <!-- Offline state - shown when Gateway not running -->
+    <div id="ibkr-offline" class="ibkr-offline">
+      <div class="ibkr-offline-msg">
+        Gateway לא מחובר. כדי לראות פוזיציות ו-P&L חיים מ-IBKR:
+      </div>
+      <div class="ibkr-offline-steps">
+        <strong>שלב 1:</strong> הורד Client Portal Gateway מאתר IBKR (פעם אחת בלבד)<br>
+        <strong>שלב 2:</strong> לחץ כפול על bin/run.bat - ייפתח חלון שחור, אל תסגור אותו<br>
+        <strong>שלב 3:</strong> פתח כרטיסייה חדשה וגלוש ל-https://localhost:5000<br>
+        <strong>שלב 4:</strong> אם הדפדפן מציג אזהרה - לחץ "Advanced" ואז "Proceed to localhost"<br>
+        <strong>שלב 5:</strong> התחבר עם שם משתמש + סיסמה + קוד 2FA מהאפליקציה<br>
+        <strong>שלב 6:</strong> חזור לכאן ולחץ "חבר IBKR" למטה
+      </div>
+      <button class="ibkr-connect-btn" onclick="connectIBKR()">חבר IBKR Gateway</button>
+    </div>
+
+    <!-- Online state - shown when Gateway connected -->
+    <div id="ibkr-online" style="display:none;">
+      <div class="ibkr-summary" id="ibkr-summary">
+        <div class="ibkr-stat">
+          <div class="ibkr-stat-label">Net Equity</div>
+          <div class="ibkr-stat-val" id="ibkr-equity" style="color:var(--cyan);">--</div>
+        </div>
+        <div class="ibkr-stat">
+          <div class="ibkr-stat-label">Day P&L</div>
+          <div class="ibkr-stat-val" id="ibkr-pnl" style="color:var(--muted);">--</div>
+        </div>
+        <div class="ibkr-stat">
+          <div class="ibkr-stat-label">Buying Power</div>
+          <div class="ibkr-stat-val" id="ibkr-bp" style="color:var(--muted);">--</div>
+        </div>
+        <div class="ibkr-stat">
+          <div class="ibkr-stat-label">Margin Used</div>
+          <div class="ibkr-stat-val" id="ibkr-margin" style="color:var(--muted);">--</div>
+        </div>
+      </div>
+      <div class="ibkr-positions">
+        <table class="ibkr-pos-table">
+          <thead>
+            <tr>
+              <th>Symbol</th>
+              <th>כמות</th>
+              <th>מחיר ממוצע</th>
+              <th>מחיר נוכחי</th>
+              <th>P&L</th>
+              <th>% P&L</th>
+            </tr>
+          </thead>
+          <tbody id="ibkr-positions-body">
+            <tr><td colspan="6" style="color:var(--muted);text-align:center;padding:16px;">טוען פוזיציות...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- COMMAND BAR -->
+<div class="cmd-bar">
+  <span class="cmd-label">Command Suite R:</span>
+  <button class="cmd-btn r1" onclick="cmdR1()"><span class="kbd">R1</span> VIX Spot</button>
+  <button class="cmd-btn r2" onclick="cmdR2()"><span class="kbd">R2</span> VVIX+Term</button>
+  <button class="cmd-btn r3" onclick="cmdR3()"><span class="kbd">R3</span> ETF Scan</button>
+  <button class="cmd-btn r4" onclick="cmdR4()"><span class="kbd">R4</span> Brief</button>
+  <button class="cmd-btn r5" onclick="connectIBKR()" style="border-color:#e31937;color:#e31937;"><span class="kbd">R5</span> IBKR</button>
+  <button class="cmd-btn rf" onclick="fullRefresh()"><span class="kbd">R</span> רענון מלא</button>
+</div>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <span>avi-p1 v8.0 | IBKR U24234851 | Project_Zero</span>
+  <span id="footer-ts">עודכן: 27.3.2026, 18:03:55</span>
+  <span>auto-refresh: 5 min</span>
+</footer>
+
+<script>
+// CONFIG
+const WORKER_URL = 'https://vvix-proxy.avi7756.workers.dev';
+const PROXIES = [
+  u => `https://corsproxy.io/?url=${encodeURIComponent(u)}`,
+  u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+];
+const ETF_LIST = [
+  { sym:'XLP',  label:'Consumer Staples', defensive:true  },
+  { sym:'XLU',  label:'Utilities',        defensive:true  },
+  { sym:'XLV',  label:'Healthcare',       defensive:true  },
+  { sym:'GLD',  label:'Gold',             defensive:true  },
+  { sym:'SCHD', label:'Dividend',         defensive:true  },
+  { sym:'VYM',  label:'High Yield',       defensive:true  },
+  { sym:'USMV', label:'Min Vol',          defensive:true  },
+  { sym:'SPLV', label:'Low Vol',          defensive:true  },
+  { sym:'XLE',  label:'Energy',           defensive:false },
+];
+
+// STATE
+let state = { vix:null, vvix:null, vix3m:null, spy:null, spyFull:null, etfs:{}, lastUpdate:null, isBackwardation:false };
+
+// VIX 3M symbol - auto-calculate current quarter futures
+function getVix3mSymbol() {
+  const now = new Date();
+  const m = now.getMonth(); // 0-11
+  // VIX futures expire 3rd Wednesday, ~30 days before SPX expiry
+  // Quarterly months: Jan(F), Feb(G), Mar(H), Apr(J), May(K), Jun(M), Jul(N), Aug(Q), Sep(U), Oct(V), Nov(X), Dec(Z)
+  const codes = ['F','G','H','J','K','M','N','Q','U','V','X','Z'];
+  // Target ~3 months out
+  let targetMonth = (m + 3) % 12;
+  let targetYear = now.getFullYear() + (m + 3 >= 12 ? 1 : 0);
+  const yy = String(targetYear).slice(-2);
+  return `VX${codes[targetMonth]}${yy}.CBT`;
+}
+
+// FETCH ENGINE - Worker -> Proxy fallback
+async function fetchYF(sym, useWorker=true) {
+  const encoded = encodeURIComponent(sym);
+  const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encoded}?interval=1d&range=3mo`;
+  if (useWorker) {
+    try {
+      const r = await fetch(`${WORKER_URL}?sym=${encoded}`, { signal:AbortSignal.timeout(6000) });
+      if (r.ok) return parseYF(await r.json(), sym);
+    } catch(e) {}
+  }
+  for (const proxy of PROXIES) {
+    try {
+      const r = await fetch(proxy(yahooUrl), { signal:AbortSignal.timeout(7000) });
+      if (!r.ok) continue;
+      return parseYF(await r.json(), sym);
+    } catch(e) {}
+  }
+  throw new Error('כל המקורות נכשלו: ' + sym);
+}
+
+function parseYF(j, sym) {
+  const meta = j?.chart?.result?.[0]?.meta;
+  if (!meta) throw new Error('אין נתונים: ' + sym);
+  const quotes = j?.chart?.result?.[0]?.indicators?.quote?.[0];
+  const rawCloses = quotes?.close || [];
+  const closes = rawCloses.map(x => x != null ? +x : null).filter(x => x !== null);
+  const volumes = (quotes?.volume || []).map(x => x != null ? +x : 0);
+  const price = +(meta.regularMarketPrice || meta.previousClose).toFixed(2);
+  const prev = meta.chartPreviousClose || meta.previousClose || closes[closes.length-2] || price;
+  const change = prev ? +((price-prev)/prev*100).toFixed(2) : 0;
+  const prevClose = +(prev).toFixed(2);
+  return { price, change, prevClose, closes, volumes, sym };
+}
+
+// GAUGE DRAWING
+function angleForValue(val, min, max) {
+  const pct = Math.min(Math.max((val-min)/(max-min),0),1);
+  return Math.PI + pct * Math.PI;
+}
+function polarToXY(cx, cy, r, angle) {
+  return { x: cx + r*Math.cos(angle), y: cy + r*Math.sin(angle) };
+}
+function buildArcPath(cx, cy, r, startAngle, endAngle) {
+  const s = polarToXY(cx, cy, r, startAngle);
+  const e = polarToXY(cx, cy, r, endAngle);
+  const largeArc = endAngle-startAngle > Math.PI ? 1 : 0;
+  return `M ${s.x.toFixed(2)} ${s.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${e.x.toFixed(2)} ${e.y.toFixed(2)}`;
+}
+function updateGauge(id, val, min, max, color) {
+  const cx=110, cy=110, r=90;
+  const endAngle = angleForValue(val, min, max);
+  const arc = document.getElementById(id+'-arc');
+  if (arc) { arc.setAttribute('d', buildArcPath(cx,cy,r,Math.PI,endAngle)); arc.setAttribute('stroke',color); }
+  const needle = document.getElementById(id+'-needle');
+  if (needle) {
+    const tip = polarToXY(cx, cy, 78, endAngle);
+    needle.setAttribute('x2', tip.x.toFixed(2));
+    needle.setAttribute('y2', tip.y.toFixed(2));
+  }
+}
+
+// REGIME LOGIC - v8.0: VIX + Backwardation Veto
+function getVixRegime(vix, isBackwardation) {
+  if (vix >= 35) return { label:'Extreme Stress', color:'#f85149', cls:'stress', badge:'EXTREME STRESS' };
+  if (vix >= 25 && isBackwardation) return { label:'Stress + Backwardation', color:'#f85149', cls:'stress', badge:'STRESS - VETO' };
+  if (vix >= 25) return { label:'Stress', color:'#f85149', cls:'stress', badge:'STRESS MODE' };
+  if (vix >= 20) return { label:'Caution', color:'#d29922', cls:'caution', badge:'CAUTION' };
+  return { label:'Normal', color:'#3fb950', cls:'normal', badge:'NORMAL' };
+}
+
+function getVerdict(vix, isBackwardation) {
+  if (vix >= 35) return '🔴 NO TRADE - EXTREME STRESS';
+  if (vix >= 25 && isBackwardation) return '🚫 NO TRADE - VETO (VIX+Backwardation)';
+  if (vix >= 25) return '⛔ NO TRADE - VIX מעל 25';
+  if (vix >= 20) return '⚠️ CAUTION - פוזיציות מוקטנות';
+  return '✅ SCAN ACTIVE - קנייה מותרת';
+}
+
+function getVerdictSub(vix, isBackwardation) {
+  if (vix >= 25 && isBackwardation) return 'VIX ' + vix.toFixed(2) + ' מעל 25 + Backwardation מאושר - שני תנאי ה-Veto מתקיימים';
+  if (vix >= 25) return 'VIX ' + vix.toFixed(2) + ' מעל 25 - ממתין לאישור Backwardation';
+  if (vix >= 20) return 'VIX ' + vix.toFixed(2) + ' - שוק מתוח. רק סטאפים מאושרים בלבד';
+  return 'VIX ' + vix.toFixed(2) + ' - שוק רגוע. סריקה מלאה פעילה';
+}
+
+function getVvixLabel(v) {
+  if (v >= 130) return { label:'קיצוני ביותר', color:'#a371f7' };
+  if (v >= 110) return { label:'קיצוני', color:'#f85149' };
+  if (v >= 90)  return { label:'גבוה', color:'#d29922' };
+  return { label:'נורמלי', color:'#3fb950' };
+}
+
+// MATH HELPERS
+function calcMA(closes, period) {
+  if (!closes || closes.length < period) return null;
+  const slice = closes.slice(-period);
+  return slice.reduce((a,b) => a+b, 0) / period;
+}
+function calcStdDev(closes, period) {
+  if (!closes || closes.length < period) return null;
+  const slice = closes.slice(-period);
+  const mean = slice.reduce((a,b) => a+b, 0) / period;
+  const variance = slice.reduce((a,b) => a + (b-mean)**2, 0) / period;
+  return Math.sqrt(variance);
+}
+function calcReturn(closes, days) {
+  if (!closes || closes.length < days+1) return null;
+  const now = closes[closes.length-1];
+  const then = closes[closes.length-1-days];
+  return then > 0 ? ((now-then)/then)*100 : 0;
+}
+
+// ETF SCORING - v8.0 REAL: MA-50 35%, RS vs SPY 30%, Volume 20%, Z-Score 15%
+function calcEtfScore(d, vix, spyData) {
+  if (!d || !d.closes || d.closes.length < 20) return null;
+  const c = d.closes;
+  const price = d.price;
+
+  // --- MA-50 Position (35%) ---
+  const ma50 = calcMA(c, Math.min(50, c.length));
+  let maScore = 0;
+  if (ma50) {
+    const pctAbove = ((price - ma50) / ma50) * 100;
+    if (pctAbove > 5) maScore = 35;
+    else if (pctAbove > 3) maScore = 30;
+    else if (pctAbove > 1) maScore = 25;
+    else if (pctAbove > 0) maScore = 20;
+    else if (pctAbove > -1) maScore = 14;
+    else if (pctAbove > -3) maScore = 8;
+    else if (pctAbove > -5) maScore = 4;
+    else maScore = 0;
+  }
+
+  // --- RS vs SPY (30%) ---
+  let rsScore = 0;
+  const etfRet20 = calcReturn(c, 20);
+  const spyRet20 = spyData ? calcReturn(spyData.closes, 20) : null;
+  if (etfRet20 !== null && spyRet20 !== null) {
+    const rs = etfRet20 - spyRet20;
+    if (rs > 5) rsScore = 30;
+    else if (rs > 3) rsScore = 25;
+    else if (rs > 1) rsScore = 20;
+    else if (rs > 0) rsScore = 15;
+    else if (rs > -2) rsScore = 10;
+    else if (rs > -5) rsScore = 5;
+    else rsScore = 0;
+  } else {
+    // fallback: use absolute 20d return
+    const ret = etfRet20 || 0;
+    rsScore = Math.max(0, Math.min(30, Math.round(15 + ret * 2)));
+  }
+
+  // --- Volume Analysis (20%) ---
+  let volScore = 10; // default middle
+  if (d.volumes && d.volumes.length >= 20) {
+    const vol = d.volumes;
+    const todayVol = vol[vol.length-1] || 0;
+    const avgVol20 = vol.slice(-20).reduce((a,b)=>a+b,0) / 20;
+    if (avgVol20 > 0) {
+      const volRatio = todayVol / avgVol20;
+      // In Stress: low volume = bullish (selling exhausted)
+      if (vix >= 25) {
+        if (volRatio < 0.6) volScore = 20;      // ייבוש נפח - חיובי
+        else if (volRatio < 0.8) volScore = 16;
+        else if (volRatio < 1.2) volScore = 12;
+        else if (volRatio < 1.5) volScore = 6;
+        else volScore = 2;                       // מכירות כבדות - שלילי
+      } else {
+        // Normal: moderate volume = healthy
+        if (volRatio > 0.8 && volRatio < 1.3) volScore = 20;
+        else if (volRatio < 0.6) volScore = 12;
+        else if (volRatio > 1.5) volScore = 8;
+        else volScore = 15;
+      }
+    }
+  }
+
+  // --- Z-Score (15%) ---
+  let zScore = 0;
+  const ma20 = calcMA(c, 20);
+  const std20 = calcStdDev(c, 20);
+  if (ma20 && std20 && std20 > 0) {
+    const z = (price - ma20) / std20;
+    // z > 1 = overbought, z < -1 = oversold
+    // For defensive ETFs: near 0 or slightly above = best
+    if (z > 2) zScore = 5;         // קנייתר יתר
+    else if (z > 1) zScore = 8;
+    else if (z > 0) zScore = 15;   // מעל הממוצע - מצוין
+    else if (z > -0.5) zScore = 12;
+    else if (z > -1) zScore = 8;
+    else if (z > -2) zScore = 4;   // מכירת יתר
+    else zScore = 2;               // קיצוני
+  }
+
+  const total = Math.round(maScore + rsScore + volScore + zScore);
+  return { total, maScore, rsScore, volScore, zScore, ma50, ma20, std20,
+           etfRet20, spyRet20, pctAboveMA: ma50 ? ((price-ma50)/ma50*100) : null };
+}
+
+// COMPAT wrapper - returns just the number
+function calcEtfScoreNum(d, vix, spyData) {
+  const result = calcEtfScore(d, vix, spyData);
+  return result ? result.total : null;
+}
+
+function getScoreColor(score) {
+  if (score >= 85) return '#3fb950';
+  if (score >= 70) return '#d29922';
+  if (score >= 55) return '#f0883e';
+  return '#f85149';
+}
+
+function getScoreClass(score) {
+  if (score >= 85) return 'score-85';
+  if (score >= 70) return 'score-70';
+  if (score >= 55) return 'score-50';
+  return 'score-low';
+}
+
+function getEtfResult(score, vix, defensive) {
+  const threshold = (!defensive && vix >= 25) ? 90 : 85;
+  if (score >= threshold) return { text:'✅ PASS ' + score + '+', cls:'pill-pass', cellCls:'pass' };
+  if (score >= 70) return { text:'👁 Watch ' + score, cls:'pill-watch', cellCls:'watch' };
+  return { text:'✗ ' + score + '/100', cls:'pill-fail', cellCls:'fail' };
+}
+
+// UI UPDATES
+function updateVixUI(d) {
+  state.vix = d.price;
+  const r = getVixRegime(d.price, state.isBackwardation);
+  document.getElementById('vix-val').textContent = d.price.toFixed(2);
+  document.getElementById('vix-val').style.color = r.color;
+  document.getElementById('vix-regime').textContent = r.label;
+  document.getElementById('vix-regime').style.color = r.color;
+  document.getElementById('vix-regime').style.background = r.color + '22';
+  updateGauge('vix', d.price, 0, 50, r.color);
+  updateVerdictBanner();
+}
+
+function updateVerdictBanner() {
+  const vix = state.vix || 0;
+  const isBack = state.isBackwardation;
+  const r = getVixRegime(vix, isBack);
+  const banner = document.getElementById('verdict-banner');
+  banner.className = 'verdict-banner ' + r.cls;
+  document.getElementById('verdict-text').textContent = getVerdict(vix, isBack);
+  document.getElementById('verdict-sub').textContent = getVerdictSub(vix, isBack);
+  const badge = document.getElementById('verdict-badge');
+  badge.textContent = r.badge;
+  badge.style.color = r.color;
+  badge.style.background = r.color + '22';
+  badge.style.borderColor = r.color + '55';
+}
+
+function updateVvixUI(d) {
+  state.vvix = d.price;
+  const l = getVvixLabel(d.price);
+  document.getElementById('vvix-val').textContent = d.price.toFixed(2);
+  document.getElementById('vvix-val').style.color = l.color;
+  document.getElementById('vvix-regime').textContent = l.label;
+  document.getElementById('vvix-regime').style.color = l.color;
+  document.getElementById('vvix-regime').style.background = l.color + '22';
+  updateGauge('vvix', d.price, 60, 160, l.color);
+}
+
+function updateTermUI(spot, m3, spy) {
+  state.vix3m = m3?.price || null;
+  state.spy = spy?.price || null;
+  if (spy) state.spyFull = spy; // Store full SPY data for RS calculations
+  // Update 3M label with dynamic symbol
+  const lbl3m = document.getElementById('vix3m-label');
+  if (lbl3m) lbl3m.textContent = 'VIX 3M (' + getVix3mSymbol().replace('.CBT','') + ')';
+  if (spot) {
+    document.getElementById('term-spot').textContent = spot.price.toFixed(2);
+    document.getElementById('spot-bar').style.width = Math.min((spot.price/50)*100,100) + '%';
+  }
+  if (m3) {
+    document.getElementById('term-3m').textContent = m3.price.toFixed(2);
+    document.getElementById('m3-bar').style.width = Math.min((m3.price/50)*100,100) + '%';
+  }
+  if (spot && m3) {
+    const spread = spot.price - m3.price;
+    const isBack = spread > 0;
+    state.isBackwardation = isBack;
+    document.getElementById('spread-val').textContent = (spread>0?'+':'') + spread.toFixed(2);
+    document.getElementById('spread-val').style.color = isBack ? '#f85149' : '#3fb950';
+    const ts = document.getElementById('term-status');
+    ts.className = 'term-status ' + (isBack ? 'back' : 'cont');
+    document.getElementById('term-icon').textContent = isBack ? '⚠️' : '✅';
+    document.getElementById('term-label-text').textContent = isBack ? 'Backwardation - Stress מאושר' : 'Contango - סביבה רגילה';
+    updateVerdictBanner();
+  }
+  if (spy) {
+    document.getElementById('spy-val').textContent = '$' + spy.price.toFixed(2);
+    const chgEl = document.getElementById('spy-chg');
+    chgEl.textContent = (spy.change>0?'+':'') + spy.change + '%';
+    chgEl.style.color = spy.change >= 0 ? '#3fb950' : '#f85149';
+  }
+}
+
+function renderEtfGrid(etfData) {
+  const grid = document.getElementById('etf-grid');
+  const tbody = document.getElementById('etf-tbody');
+  const vix = state.vix || 20;
+  const spyData = state.spyFull || null;
+  grid.innerHTML = '';
+  tbody.innerHTML = '';
+  let passCount = 0;
+
+  ETF_LIST.forEach(etf => {
+    const d = etfData[etf.sym];
+    const scoreObj = calcEtfScore(d, vix, spyData);
+    const score = scoreObj ? scoreObj.total : null;
+    const result = score !== null ? getEtfResult(score, vix, etf.defensive) : null;
+    const scoreColor = score !== null ? getScoreColor(score) : '#8b949e';
+    const chgColor = d && d.change >= 0 ? '#3fb950' : '#f85149';
+    if (result && result.cellCls === 'pass') passCount++;
+
+    // Mini cell
+    const cell = document.createElement('div');
+    cell.className = 'etf-cell ' + (result ? result.cellCls : '');
+    cell.innerHTML = d && score !== null ? `
+      <div class="etf-sym" style="color:${scoreColor}">${etf.sym}</div>
+      <div class="etf-price">$${d.price.toFixed(0)}</div>
+      <div class="etf-score" style="color:${scoreColor}">${score}/100</div>
+      <div class="etf-chg" style="color:${chgColor}">${d.change>0?'+':''}${d.change}%</div>
+      <div class="etf-icon">${result ? (result.cellCls==='pass'?'✅':result.cellCls==='watch'?'👁':'❌') : '...'}</div>`
+      : `<div class="etf-sym">${etf.sym}</div><div style="font-size:10px;color:var(--muted);margin-top:8px">N/A</div>`;
+    grid.appendChild(cell);
+
+    // MA Position display
+    const maPct = scoreObj && scoreObj.pctAboveMA !== null ? scoreObj.pctAboveMA : null;
+    const maLabel = maPct !== null ? (maPct >= 0 ? 'Above' : 'Below') : 'N/A';
+    const maColor = maPct !== null ? (maPct >= 0 ? '#3fb950' : '#f85149') : '#8b949e';
+    const maText = maPct !== null ? `${maLabel} ${Math.abs(maPct).toFixed(1)}%` : 'N/A';
+    const maBarW = maPct !== null ? Math.min(Math.max((maPct+10)/20*100,5),100).toFixed(0) : 50;
+
+    // RS vs SPY display
+    const rs = scoreObj && scoreObj.etfRet20 !== null && scoreObj.spyRet20 !== null
+      ? (scoreObj.etfRet20 - scoreObj.spyRet20) : null;
+    const rsText = rs !== null ? `${rs>0?'+':''}${rs.toFixed(1)}%` : 'N/A';
+    const rsColor = rs !== null ? (rs >= 0 ? '#3fb950' : '#f85149') : '#8b949e';
+
+    // Table row
+    const tr = document.createElement('tr');
+    tr.innerHTML = d ? `
+      <td><strong style="color:var(--cyan);font-family:var(--mono);">${etf.sym}</strong><br><span style="font-size:10px;color:var(--muted);">${etf.label}</span></td>
+      <td style="font-family:var(--mono);">$${d.price.toFixed(2)}</td>
+      <td style="color:${chgColor};font-family:var(--mono);">${d.change>0?'+':''}${d.change}%</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div class="score-bar-wrap"><div class="score-bar-fill" style="width:${maBarW}%;background:${maColor};"></div></div>
+          <span style="font-size:11px;color:${maColor};">${maText}</span>
+        </div>
+      </td>
+      <td style="color:${rsColor};font-family:var(--mono);font-size:12px;">${rsText}<br><span style="font-size:9px;color:var(--muted);">vs SPY 20d</span></td>
+      <td><strong style="color:${scoreColor};font-family:var(--mono);font-size:15px;">${score !== null ? score : 'N/A'}</strong><span style="color:var(--muted);font-size:11px;">/100</span></td>
+      <td><span class="pill ${result ? result.cls : 'pill-fail'}">${result ? result.text : 'N/A'}</span></td>`
+      : `<td colspan="7" style="color:var(--muted);">N/A - ${etf.sym}</td>`;
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById('etf-summary').textContent = passCount + '/9 עברו 85+';
+  // Update watchlist with live data
+  updateWatchlist(etfData, vix, spyData);
+  // Update portfolio mix by regime
+  updatePortfolioMix(vix);
+}
+
+// WATCHLIST - Dynamic update for XLU and SCHD
+function updateWatchlist(etfData, vix, spyData) {
+  const watchItems = [
+    { sym:'XLU', elScore:'xlu-score', elBar:'xlu-bar', name:'S&P Utilities Sector SPDR ETF',
+      maTarget: 45.10, cancelLevel: 44.43, rsTarget: 42 },
+    { sym:'SCHD', elScore:'schd-score', elBar:'schd-bar', name:'Schwab US Dividend Equity ETF',
+      maTarget: 30.70, cancelLevel: 29.80, rsTarget: 50 }
+  ];
+
+  watchItems.forEach(w => {
+    const d = etfData[w.sym];
+    if (!d) return;
+    const scoreObj = calcEtfScore(d, vix, spyData);
+    const score = scoreObj ? scoreObj.total : 0;
+    const ma50 = scoreObj ? scoreObj.ma50 : null;
+    const pctAbove = scoreObj ? scoreObj.pctAboveMA : null;
+    const rs = scoreObj && scoreObj.etfRet20 !== null && scoreObj.spyRet20 !== null
+      ? +(scoreObj.etfRet20 - scoreObj.spyRet20).toFixed(1) : null;
+
+    // Update score number and bar
+    const scoreEl = document.getElementById(w.elScore);
+    const barEl = document.getElementById(w.elBar);
+    if (scoreEl) scoreEl.innerHTML = score + '<span style="font-size:14px;color:var(--muted);">/100</span>';
+    if (barEl) {
+      barEl.style.width = score + '%';
+      if (score >= 80) { barEl.style.background = 'linear-gradient(90deg,var(--green),#4fcf60)'; }
+      else if (score >= 60) { barEl.style.background = 'linear-gradient(90deg,var(--yellow),#e8a43a)'; }
+      else { barEl.style.background = 'linear-gradient(90deg,var(--red),#f87c78)'; }
+    }
+
+    // Update bullet texts dynamically
+    const card = scoreEl ? scoreEl.closest('.watch-card') : null;
+    if (!card) return;
+    const bullets = card.querySelectorAll('.bullet-content');
+    if (bullets.length >= 3) {
+      // Why inactive
+      const aboveBelow = pctAbove !== null ? (pctAbove >= 0 ? 'מעל' : 'מתחת') : '?';
+      const absPct = pctAbove !== null ? Math.abs(pctAbove).toFixed(1) : '?';
+      const maPrice = ma50 ? '$' + ma50.toFixed(2) : '?';
+      bullets[0].querySelector('span').textContent = score >= 80
+        ? `ציון ${score}/100 - עבר סף! MA-50 ${maPrice}, ${aboveBelow} ב-${absPct}%. RS: ${rs !== null ? rs : 'N/A'}`
+        : `ציון ${score}/100 - מתחת לסף 80. מחיר $${d.price.toFixed(2)} ${aboveBelow} MA-50 (${maPrice}) ב-${absPct}%. RS vs SPY: ${rs !== null ? rs : 'N/A'}`;
+      // What will activate
+      bullets[1].querySelector('span').textContent =
+        `סגירה מעל ${maPrice} (מעל MA-50) ל-2-3 ימים + ייבוש נפח + RS עולה מעל ${w.rsTarget}. ציון נדרש: 80+`;
+      // What will cancel
+      bullets[2].querySelector('span').textContent =
+        `ירידה מתחת $${w.cancelLevel.toFixed(2)}. ציון נוכחי ${score} - ${score >= 60 ? 'קרוב לסף, שומרים על מעקב' : 'רחוק מהסף, סבלנות'}`;
+    }
+
+    // Update badge
+    const badge = card.querySelector('.watch-badge');
+    if (badge) {
+      if (score >= 80) {
+        badge.textContent = 'READY';
+        badge.style.background = 'rgba(63,185,80,0.12)';
+        badge.style.color = 'var(--green)';
+        badge.style.borderColor = 'rgba(63,185,80,0.3)';
+      } else {
+        badge.textContent = 'WATCH ONLY';
+        badge.style.background = 'rgba(163,113,247,0.12)';
+        badge.style.color = 'var(--purple)';
+        badge.style.borderColor = 'rgba(163,113,247,0.3)';
+      }
+    }
+  });
+}
+
+// PORTFOLIO MIX - Dynamic allocation by Regime
+const PORTFOLIO_REGIMES = {
+  normal:  { quality:35, reversal:25, value:20, cash:10, hedge:10, note:'סביבה רגילה - הקצאה מלאה לפי מודל Quality/Reversal/Value' },
+  caution: { quality:30, reversal:20, value:15, cash:25, hedge:10, note:'שוק מתוח - הגדלת מזומן ל-25%, הקטנת חשיפה' },
+  stress:  { quality:20, reversal:10, value:10, cash:40, hedge:20, note:'VIX מעל 25 - מצב שימור הון. מזומן 40%, הגנה 20%' },
+  extreme: { quality:10, reversal:5,  value:5,  cash:60, hedge:20, note:'VIX מעל 35 - מצב חירום. מזומן 60%, הגנה מרבית' }
+};
+
+function getPortfolioRegime(vix) {
+  if (vix >= 35) return 'extreme';
+  if (vix >= 25) return 'stress';
+  if (vix >= 20) return 'caution';
+  return 'normal';
+}
+
+function updatePortfolioMix(vix) {
+  const regime = getPortfolioRegime(vix);
+  const mix = PORTFOLIO_REGIMES[regime];
+  const barsEl = document.querySelector('.mix-bars');
+  if (!barsEl) return;
+
+  barsEl.innerHTML = `
+    <div class="mix-bar" style="width:${mix.quality}%;background:#3fb950;">Quality ${mix.quality}%</div>
+    <div class="mix-bar" style="width:${mix.reversal}%;background:#a371f7;">Reversal ${mix.reversal}%</div>
+    <div class="mix-bar" style="width:${mix.value}%;background:#d29922;">Value ${mix.value}%</div>
+    <div class="mix-bar" style="width:${mix.cash}%;background:#8b949e;">Cash ${mix.cash}%</div>
+    <div class="mix-bar" style="width:${mix.hedge}%;background:#f85149;">Hedge ${mix.hedge}%</div>`;
+
+  // Update note
+  const noteEl = document.querySelector('.mix-note');
+  if (noteEl) {
+    const regimeLabel = regime === 'extreme' ? 'Extreme Stress' : regime === 'stress' ? 'Stress' : regime === 'caution' ? 'Caution' : 'Normal';
+    noteEl.innerHTML = `<strong>מצב נוכחי - ${regimeLabel} (VIX ${vix ? vix.toFixed(1) : 'N/A'}):</strong> ${mix.note}`;
+  }
+
+  // Update section title
+  const titleEl = document.querySelector('.portfolio-section .section-title');
+  if (titleEl) {
+    const modeLabel = regime === 'extreme' ? 'Extreme Stress' : regime === 'stress' ? 'Stress Mode' : regime === 'caution' ? 'Caution Mode' : 'Normal Mode';
+    titleEl.textContent = 'Portfolio Mix - הקצאה מותאמת ' + modeLabel;
+  }
+}
+
+// TOAST
+function showToast(title, msg, color) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-title').textContent = '[' + title + '] avi-p1 v8.0';
+  document.getElementById('toast-title').style.color = color || 'var(--cyan)';
+  document.getElementById('toast-body').innerHTML = msg.replace(/\n/g,'<br>');
+  t.style.borderColor = color || 'var(--cyan)';
+  t.style.display = 'block';
+}
+function hideToast() { document.getElementById('toast').style.display = 'none'; }
+
+function updateTimestamp() {
+  const now = new Date().toLocaleString('he-IL');
+  document.getElementById('ts-display').textContent = now;
+  document.getElementById('footer-ts').textContent = 'עודכן: ' + now;
+  state.lastUpdate = now;
+}
+
+// COMMANDS
+async function cmdR1() {
+  showToast('R1','⏳ מושך VIX Spot...','var(--cyan)');
+  try {
+    const d = await fetchYF('^VIX');
+    updateVixUI(d);
+    updateTimestamp();
+    showToast('R1', `VIX Spot עודכן\nמחיר: ${d.price.toFixed(2)}\nשינוי: ${d.change>0?'+':''}${d.change}%\nRegime: ${getVixRegime(d.price, state.isBackwardation).label}`, 'var(--cyan)');
+  } catch(e) { showToast('R1','שגיאה: '+e.message,'var(--red)'); }
+}
+
+async function cmdR2() {
+  showToast('R2','⏳ מושך VVIX + Term Structure...','var(--purple)');
+  try {
+    const [vvixR, vix3mR, vixR, spyR] = await Promise.allSettled([
+      fetchYF('^VVIX'), fetchYF(getVix3mSymbol()), fetchYF('^VIX'), fetchYF('SPY')
+    ]);
+    const vvix = vvixR.status==='fulfilled'?vvixR.value:null;
+    const vix3m = vix3mR.status==='fulfilled'?vix3mR.value:null;
+    const vix = vixR.status==='fulfilled'?vixR.value:null;
+    const spy = spyR.status==='fulfilled'?spyR.value:null;
+    if (vvix) updateVvixUI(vvix);
+    if (vix) updateVixUI(vix);
+    updateTermUI(vix, vix3m, spy);
+    updateTimestamp();
+    const spread = (vix && vix3m) ? (vix.price-vix3m.price).toFixed(2) : 'N/A';
+    const back = vix && vix3m && vix.price > vix3m.price;
+    showToast('R2',
+      `VVIX: ${vvix?vvix.price.toFixed(2):'N/A'} - ${vvix?getVvixLabel(vvix.price).label:''}\n` +
+      `VIX 3M: ${vix3m?vix3m.price.toFixed(2):'N/A'}\n` +
+      `Spread: ${spread}\n` +
+      `${back?'Backwardation - Veto ACTIVE':'Contango - OK'}\n` +
+      `SPY: ${spy?'$'+spy.price.toFixed(2):'N/A'}`,
+      'var(--purple)'
+    );
+  } catch(e) { showToast('R2','שגיאה: '+e.message,'var(--red)'); }
+}
+
+async function cmdR3() {
+  showToast('R3','⏳ סורק 9 ETFs עם ניקוד 0-100...','var(--yellow)');
+  const results = await Promise.allSettled(ETF_LIST.map(e => fetchYF(e.sym)));
+  const etfData = {};
+  results.forEach((r,i) => { if (r.status==='fulfilled') etfData[ETF_LIST[i].sym]=r.value; });
+  state.etfs = etfData;
+  renderEtfGrid(etfData);
+  const vix = state.vix || 20;
+  const spyData = state.spyFull || null;
+  const lines = ETF_LIST.map((e,i) => {
+    const d = etfData[e.sym];
+    const score = calcEtfScoreNum(d, vix, spyData);
+    return d ? `${score>=85?'✅':score>=70?'👁':'❌'} ${e.sym}: ${score}/100 ($${d.price.toFixed(2)})` : `N/A ${e.sym}`;
+  }).join('\n');
+  const passCount = ETF_LIST.filter(e => { const d=etfData[e.sym]; const s=calcEtfScoreNum(d,vix,spyData); return s>=85; }).length;
+  showToast('R3', `ETF Scan - ${passCount}/9 עברו 85+\n(MA-50 35% | RS vs SPY 30% | Volume 20% | Z-Score 15%)\n\n${lines}`, 'var(--yellow)');
+}
+
+function cmdR4() {
+  const ts = new Date().toLocaleString('he-IL');
+  const vixR = getVixRegime(state.vix||0, state.isBackwardation);
+  const vvixL = getVvixLabel(state.vvix||0);
+  const spread = state.vix && state.vix3m ? (state.vix-state.vix3m).toFixed(2) : 'N/A';
+  const back = state.isBackwardation;
+  const vix = state.vix || 0;
+  const spyData = state.spyFull || null;
+  const passCount = Object.entries(state.etfs).filter(([sym,d]) => {
+    return calcEtfScoreNum(d, vix, spyData) >= 85;
+  }).length;
+  const xluScore = calcEtfScoreNum(state.etfs['XLU'], vix, spyData) || 0;
+  const schdScore = calcEtfScoreNum(state.etfs['SCHD'], vix, spyData) || 0;
+
+  const brief = `📊 VVIX Swing Sniper - avi-p1 v8.0 Brief
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+⏰ ${ts}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+VIX Spot : ${state.vix?state.vix.toFixed(2):'N/A'} - ${vixR.badge}
+VVIX     : ${state.vvix?state.vvix.toFixed(2):'N/A'} - ${vvixL.label}
+VIX 3M   : ${state.vix3m?state.vix3m.toFixed(2):'N/A'}
+Spread   : ${spread} - ${back?'Backwardation (Veto)':'Contango OK'}
+SPY      : ${state.spy?'$'+state.spy.toFixed(2):'N/A'}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ETF Scan : ${passCount}/9 עברו סף 85+
+Scoring  : MA-50 35% | RS vs SPY 30% | Vol 20% | Z 15%
+Watchlist: XLU (${xluScore}/100) + SCHD (${schdScore}/100)
+Mix      : ${PORTFOLIO_REGIMES[getPortfolioRegime(vix)].note.split('.')[0]}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+IBKR     : ${ibkrConnected ? 'ONLINE - מחובר' : 'OFFLINE - Gateway לא פעיל'}
+Verdict  : ${getVerdict(vix, back)}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[avi-p1 v8.0 | IBKR U24234851 | Project_Zero]`;
+
+  try { navigator.clipboard.writeText(brief); } catch(e) {}
+  showToast('R4', brief + '\n\nהועתק ללוח!', 'var(--green)');
+}
+
+async function fullRefresh() {
+  showToast('R','⏳ רענון מלא בתהליך...','var(--muted)');
+  try {
+    const [vvixR, vixR, vix3mR, spyR] = await Promise.allSettled([
+      fetchYF('^VVIX'), fetchYF('^VIX'), fetchYF(getVix3mSymbol()), fetchYF('SPY')
+    ]);
+    if (vixR.status==='fulfilled') updateVixUI(vixR.value);
+    if (vvixR.status==='fulfilled') updateVvixUI(vvixR.value);
+    if (spyR.status==='fulfilled') state.spyFull = spyR.value;
+    updateTermUI(
+      vixR.status==='fulfilled'?vixR.value:null,
+      vix3mR.status==='fulfilled'?vix3mR.value:null,
+      spyR.status==='fulfilled'?spyR.value:null
+    );
+    updateTimestamp();
+    // Also refresh ETFs on full refresh
+    const etfResults = await Promise.allSettled(ETF_LIST.map(e=>fetchYF(e.sym)));
+    const etfData = {};
+    etfResults.forEach((r,i)=>{ if(r.status==='fulfilled') etfData[ETF_LIST[i].sym]=r.value; });
+    state.etfs = etfData;
+    renderEtfGrid(etfData);
+    showToast('R','✅ רענון מלא הושלם - כולל 9 ETFs','var(--green)');
+    setTimeout(hideToast, 3000);
+  } catch(e) { showToast('R','שגיאה: '+e.message,'var(--red)'); }
+}
+
+// KEYBOARD
+let _rArmed=false, _rTimer=null;
+document.addEventListener('keydown', e => {
+  if (e.key==='Escape') { hideToast(); _rArmed=false; clearTimeout(_rTimer); return; }
+  if (e.key.toUpperCase()==='R' && !e.ctrlKey && !e.metaKey) {
+    _rArmed=true;
+    clearTimeout(_rTimer);
+    _rTimer=setTimeout(()=>{ if(_rArmed){_rArmed=false;fullRefresh();} },2000);
+    showToast('R','R1 | R2 | R3 | R4 | R5\nלחץ ספרה תוך 2 שניות','var(--muted)');
+    return;
+  }
+  if (_rArmed && ['1','2','3','4','5'].includes(e.key)) {
+    clearTimeout(_rTimer); _rArmed=false; hideToast();
+    [cmdR1,cmdR2,cmdR3,cmdR4,connectIBKR][+e.key-1]();
+  }
+});
+
+// IBKR CLIENT PORTAL GATEWAY
+const IBKR_BASE = 'http://localhost:5000/v1/api';
+const IBKR_ACCOUNT = 'U24234851';
+let ibkrConnected = false;
+let ibkrHeartbeat = null;
+
+function setIBKROnline() {
+  ibkrConnected = true;
+  document.getElementById('ibkr-dot').style.background = 'var(--green)';
+  document.getElementById('ibkr-status-text').style.color = 'var(--green)';
+  document.getElementById('ibkr-status-text').textContent = 'ONLINE';
+  document.getElementById('ibkr-offline').style.display = 'none';
+  document.getElementById('ibkr-online').style.display = 'block';
+}
+
+function setIBKROffline(reason) {
+  const wasOnline = ibkrConnected;
+  ibkrConnected = false;
+  document.getElementById('ibkr-dot').style.background = 'var(--red)';
+  document.getElementById('ibkr-status-text').style.color = 'var(--red)';
+  document.getElementById('ibkr-status-text').textContent = 'OFFLINE';
+  document.getElementById('ibkr-offline').style.display = 'block';
+  document.getElementById('ibkr-online').style.display = 'none';
+  if (ibkrHeartbeat) { clearInterval(ibkrHeartbeat); ibkrHeartbeat = null; }
+  if (wasOnline && reason) {
+    showToast('IBKR', '🔴 החיבור ל-IBKR נותק!\n' + reason + '\n\nלחץ R5 כדי להתחבר מחדש.', 'var(--red)');
+  }
+}
+
+async function ibkrTickle() {
+  try {
+    const r = await fetch(`${IBKR_BASE}/tickle`, {
+      method: 'POST', credentials: 'include', signal: AbortSignal.timeout(5000)
+    });
+    if (!r.ok) throw new Error('status ' + r.status);
+    const data = await r.json();
+    // Check if session is still authenticated
+    if (data.iserver && data.iserver.authStatus && data.iserver.authStatus.authenticated === false) {
+      setIBKROffline('Session פג תוקף. פתח https://localhost:5000 בדפדפן והתחבר מחדש.');
+      return false;
+    }
+    return true;
+  } catch(e) {
+    return false;
+  }
+}
+
+async function connectIBKR() {
+  showToast('R5', '⏳ מנסה להתחבר ל-IBKR Gateway...\n\nאם זו הפעם הראשונה:\n1. פתח כרטיסייה חדשה\n2. גלוש ל-https://localhost:5000\n3. לחץ Advanced -> Proceed to localhost\n4. התחבר עם user+pass+2FA\n5. חזור לכאן ולחץ R5 שוב', '#e31937');
+  try {
+    const ok = await ibkrTickle();
+    if (!ok) throw new Error('Failed to fetch');
+
+    setIBKROnline();
+
+    // Fetch account data
+    await Promise.allSettled([fetchIBKRSummary(), fetchIBKRPositions()]);
+
+    // Start heartbeat - check every 5 minutes
+    if (ibkrHeartbeat) clearInterval(ibkrHeartbeat);
+    ibkrHeartbeat = setInterval(async () => {
+      const alive = await ibkrTickle();
+      if (!alive) {
+        setIBKROffline('Session פג תוקף או Gateway כבוי.\nהתחבר מחדש ולחץ R5.');
+      } else {
+        // Refresh data silently
+        await Promise.allSettled([fetchIBKRSummary(), fetchIBKRPositions()]);
+      }
+    }, 5 * 60 * 1000);
+
+    showToast('R5', '✅ IBKR Gateway מחובר!\nפוזיציות ו-P&L נטענו.\n\nHeartbeat פעיל - בדיקה כל 5 דקות.', '#e31937');
+  } catch(e) {
+    setIBKROffline();
+
+    let msg = 'לא ניתן להתחבר ל-Gateway.\n\n';
+    if (e.message.includes('Failed to fetch') || e.message.includes('NetworkError') || e.message.includes('TypeError')) {
+      msg += '2 אפשרויות:\n\n';
+      msg += '(א) ה-Gateway לא רץ כלל:\n';
+      msg += '    - הרץ את bin/run.bat מתיקיית ה-Gateway\n\n';
+      msg += '(ב) SSL Certificate - פעם ראשונה בלבד:\n';
+      msg += '    1. פתח כרטיסייה חדשה בדפדפן\n';
+      msg += '    2. גלוש ל: https://localhost:5000\n';
+      msg += '    3. הדפדפן יציג אזהרה - זה תקין!\n';
+      msg += '    4. לחץ "Advanced" ואז "Proceed to localhost"\n';
+      msg += '    5. התחבר עם user + pass + 2FA\n';
+      msg += '    6. חזור לדשבורד ולחץ R5 שוב';
+    } else if (e.message.includes('401') || e.message.includes('403')) {
+      msg += 'Session פג תוקף.\n\n';
+      msg += '1. פתח: https://localhost:5000\n';
+      msg += '2. התחבר מחדש עם user + pass + 2FA\n';
+      msg += '3. חזור לכאן ולחץ R5';
+    } else {
+      msg += 'שגיאה: ' + e.message;
+    }
+    showToast('R5', msg, 'var(--red)');
+  }
+}
+
+async function fetchIBKRSummary() {
+  try {
+    const r = await fetch(`${IBKR_BASE}/portfolio/${IBKR_ACCOUNT}/summary`, {
+      credentials: 'include', signal: AbortSignal.timeout(8000)
+    });
+    if (!r.ok) return;
+    const data = await r.json();
+
+    const equity = data?.netLiquidation?.amount;
+    const pnl = data?.realizedPnl?.amount;
+    const bp = data?.buyingPower?.amount;
+    const margin = data?.maintMarginReq?.amount;
+
+    if (equity !== undefined) {
+      document.getElementById('ibkr-equity').textContent = '$' + (+equity).toLocaleString('en-US', {maximumFractionDigits:0});
+      document.getElementById('ibkr-equity').style.color = 'var(--cyan)';
+    }
+    if (pnl !== undefined) {
+      const pnlNum = +pnl;
+      document.getElementById('ibkr-pnl').textContent = (pnlNum>=0?'+':'') + '$' + pnlNum.toLocaleString('en-US', {maximumFractionDigits:0});
+      document.getElementById('ibkr-pnl').style.color = pnlNum >= 0 ? 'var(--green)' : 'var(--red)';
+    }
+    if (bp !== undefined) {
+      document.getElementById('ibkr-bp').textContent = '$' + (+bp).toLocaleString('en-US', {maximumFractionDigits:0});
+    }
+    if (margin !== undefined) {
+      document.getElementById('ibkr-margin').textContent = '$' + (+margin).toLocaleString('en-US', {maximumFractionDigits:0});
+    }
+  } catch(e) { console.warn('IBKR summary error:', e); }
+}
+
+async function fetchIBKRPositions() {
+  try {
+    const r = await fetch(`${IBKR_BASE}/portfolio/${IBKR_ACCOUNT}/positions/0`, {
+      credentials: 'include', signal: AbortSignal.timeout(8000)
+    });
+    if (!r.ok) return;
+    const positions = await r.json();
+    const tbody = document.getElementById('ibkr-positions-body');
+    if (!positions || positions.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:16px;">אין פוזיציות פתוחות</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = '';
+    positions.forEach(pos => {
+      const sym = pos.contractDesc || pos.ticker || '?';
+      const qty = pos.position || 0;
+      const avgCost = pos.avgCost || 0;
+      const mktPrice = pos.mktPrice || 0;
+      const pnl = pos.unrealizedPnl || 0;
+      const pnlPct = avgCost > 0 ? ((mktPrice - avgCost) / avgCost * 100) : 0;
+      const pnlColor = pnl >= 0 ? 'var(--green)' : 'var(--red)';
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong style="color:var(--cyan);">${sym}</strong></td>
+        <td>${qty}</td>
+        <td>$${avgCost.toFixed(2)}</td>
+        <td>$${mktPrice.toFixed(2)}</td>
+        <td style="color:${pnlColor};font-weight:700;">${pnl>=0?'+':''}$${pnl.toFixed(0)}</td>
+        <td style="color:${pnlColor};">${pnlPct>=0?'+':''}${pnlPct.toFixed(1)}%</td>`;
+      tbody.appendChild(tr);
+    });
+  } catch(e) { console.warn('IBKR positions error:', e); }
+}
+
+// INIT
+async function init() {
+  renderEtfGrid({});
+  try {
+    const [vixR, vvixR, vix3mR, spyR] = await Promise.allSettled([
+      fetchYF('^VIX'), fetchYF('^VVIX'), fetchYF(getVix3mSymbol()), fetchYF('SPY')
+    ]);
+    if (vixR.status==='fulfilled') updateVixUI(vixR.value);
+    if (vvixR.status==='fulfilled') updateVvixUI(vvixR.value);
+    // Store SPY full data for RS calculations before updateTermUI
+    if (spyR.status==='fulfilled') state.spyFull = spyR.value;
+    updateTermUI(
+      vixR.status==='fulfilled'?vixR.value:null,
+      vix3mR.status==='fulfilled'?vix3mR.value:null,
+      spyR.status==='fulfilled'?spyR.value:null
+    );
+    updateTimestamp();
+    const etfResults = await Promise.allSettled(ETF_LIST.map(e=>fetchYF(e.sym)));
+    const etfData = {};
+    etfResults.forEach((r,i)=>{ if(r.status==='fulfilled') etfData[ETF_LIST[i].sym]=r.value; });
+    state.etfs = etfData;
+    renderEtfGrid(etfData);
+  } catch(e) { console.error('Init error:', e); }
+  document.getElementById('loading').style.display = 'none';
+  setInterval(fullRefresh, 5*60*1000);
+}
+
+init();
+</script>
+
+
+</body></html>
